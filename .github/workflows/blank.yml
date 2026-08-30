@@ -1,0 +1,34 @@
+# ====== CONFIGURAÇÕES DA VM ======
+$vmName = "PC_Virtual_Automato"
+$vboxPath = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+$vmDir = "C:\VMs\$vmName"
+$diskPath = "$vmDir\$vmName.vdi"
+
+# ====== PASSO 1: CRIAR DIRETÓRIO ======
+if (!(Test-Path $vmDir)) { New-Item -ItemType Directory -Path $vmDir }
+
+write-host "Iniciando o build do PC Virtual: $vmName..." -ForegroundColor Green
+
+# ====== PASSO 2: CRIAR E REGISTRAR A VM ======
+& $vboxPath createvm --name $vmName --ostype "Windows10_64" --register --basefolder "C:\VMs"
+
+# ====== PASSO 3: CONFIGURAR HARDWARE (RAM, CPU, VRAM) ======
+& $vboxPath modifyvm $vmName --cpus 2 --memory 4096 --vram 128 --graphicscontroller vboxsvga --boot1 dvd --boot2 disk --boot3 none --boot4 none
+
+# ====== PASSO 4: CRIAR DISCO RÍGIDO VIRTUAL (50 GB) ======
+& $vboxPath createmedium disk --filename $diskPath --size 51200 --format VDI --variant Standard
+
+# ====== PASSO 5: CONFIGURAR CONTROLADORAS DE ARMAZENAMENTO ======
+# Controladora SATA para o Disco Rígido
+& $vboxPath storagectl $vmName --name "SATA Controller" --add sata --controller IntelAhci
+& $vboxPath storageattach $vmName --storagectl "SATA Controller" --port 0 --device 0 --type hdd --medium $diskPath
+
+# Controladora IDE para a ISO de Instalação (Drive de DVD)
+& $vboxPath storagectl $vmName --name "IDE Controller" --add ide
+# Nota: Substitua o caminho abaixo se quiser anexar uma ISO do Windows automaticamente:
+# & $vboxPath storageattach $vmName --storagectl "IDE Controller" --port 0 --device 0 --type dvddrive --medium "C:\caminho\para\sua\windows.iso"
+
+# ====== PASSO 6: CONFIGURAR REDE (Modo NAT - Internet Funcional) ======
+& $vboxPath modifyvm $vmName --nic1 nat
+
+write-host "Build concluído com sucesso! Pronto para ligar." -ForegroundColor Cyan
